@@ -1,119 +1,120 @@
-# Как это работает
+# How it works
 
-Документ для того, кто будет править код или ловить «почему не
-подсвечивается». Ничего про обход античита — только устройство скрипта.
+This is for whoever edits the code, or is debugging "why is nothing outlined".
+It covers the script only — no anti-cheat discussion.
 
-## Общая картина
+## The big picture
 
-Скрипт ничего не отправляет и не меняет. Он читает состояние, которое
-клиент Roblox и так держит в памяти, и рисует поверх кадра. Три независимых
-слоя:
+The script sends nothing and changes nothing. It reads state the Roblox client
+already holds in memory and draws over the frame. Three independent layers:
 
 ```
-┌─────────────────────────────────────────────────────┐
-│ 1. Поиск (scanWorld, раз в 2 сек)                   │
-│    Workspace:GetDescendants() → генераторы, NPC      │
-├─────────────────────────────────────────────────────┤
-│ 2. Классификация (каждый кадр)                      │
-│    Players → killer / teammate / скрыт              │
-├─────────────────────────────────────────────────────┤
-│ 3. Отрисовка (каждый кадр)                          │
-│    CFrame → WorldToViewportPoint → Drawing / Highlight │
-└─────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────┐
+│ 1. Discovery (scanWorld, every 2s)                      │
+│    Workspace:GetDescendants() → generators, NPC killer  │
+├─────────────────────────────────────────────────────────┤
+│ 2. Classification (every frame)                         │
+│    Players → killer / teammate / hidden                 │
+├─────────────────────────────────────────────────────────┤
+│ 3. Rendering (every frame)                              │
+│    CFrame → WorldToViewportPoint → Drawing / Highlight  │
+└─────────────────────────────────────────────────────────┘
 ```
 
-Слои не знают друг о друге. Если сломается поиск — классификация и
-отрисовка продолжат работать на том, что уже найдено, и наоборот.
+The layers know nothing about each other. If discovery breaks, classification
+and rendering keep working on whatever was already found, and vice versa.
 
-## 1. Поиск
+## 1. Discovery
 
-`Workspace:GetDescendants()` — плоский список всех объектов мира. Обход
-делается раз в `CONFIG.ScanInterval` секунд, не каждый кадр: список большой,
-а генераторы не двигаются.
+`Workspace:GetDescendants()` is a flat list of every object in the world. It is
+walked once per `CONFIG.ScanInterval` seconds rather than every frame: the list
+is large and generators do not move.
 
-Генератор ловится по двум независимым признакам:
+A generator is caught by two independent signals:
 
-1. **Имя объекта** (`Model` или `BasePart`) содержит один из
-   `GeneratorPatterns` — `generator`, `fusebox`, `powerbox` и т.п.
-2. **`ProximityPrompt`** — у объекта есть подсказка взаимодействия, и в её
-   `ActionText`/`ObjectText` есть слово из `PromptKeywords` (`repair`, `fix`,
-   `power`…).
+1. **Object name** (`Model` or `BasePart`) contains one of
+   `GeneratorPatterns` — `generator`, `fusebox`, `powerbox`, and so on.
+2. **`ProximityPrompt`** — the object has an interaction prompt and its
+   `ActionText`/`ObjectText` contains a word from `PromptKeywords` (`repair`,
+   `fix`, `power`…).
 
-Второй признак важнее. Имя разработчик может назвать как угодно
-(`Model`, `Part`, `Thing47`), а подсказку он обязан заполнить осмысленным
-текстом, иначе игрок не поймёт, что нажимать. Это единственное место в
-скрипте, где я опираюсь на поведение человека, а не на структуру движка, —
-и именно поэтому оно обычно переживает патчи.
+The second signal matters more. The developer can name the object anything
+(`Model`, `Part`, `Thing47`), but he *has* to fill the prompt with meaningful
+text, otherwise the player has no idea what he is pressing. This is the only
+place in the script that relies on human behaviour instead of engine structure,
+and that is exactly why it usually survives patches.
 
-Плюс защита от дублей: если нашлась модель `Generator`, её части внутри уже
-не добавляются отдельно. И фильтр `isInCharacter` — чтобы не подсветить
-какой-нибудь `Tool` с именем `Generator` в руках игрока.
+Duplicate protection is included: if a `Generator` model is found, the parts
+inside it are not added separately. There is also an `isInCharacter` filter so
+that a `Tool` named `Generator` in somebody's hands does not get outlined.
 
-## 2. Классификация игроков
+## 2. Player classification
 
-Порядок проверок в `isKillerPlayer`:
+Order of checks inside `isKillerPlayer`:
 
-1. `Player.Team.Name` содержит слово из `KillerTeamNames`.
-2. Атрибуты игрока: `Role`, `IsKiller`, `Type`, `Class` и т.п.
-3. Те же атрибуты на `Player.Character`.
+1. `Player.Team.Name` contains a word from `KillerTeamNames`.
+2. Player attributes: `Role`, `IsKiller`, `Type`, `Class`, and so on.
+3. The same attributes on `Player.Character`.
 
-Атрибуты — это `Instance:GetAttribute`, обычные именованные значения,
-которые игра вешает на объекты. Многие игры именно так и помечают роль,
-потому что это дешевле, чем отдельная система тегов.
+Attributes are plain `Instance:GetAttribute` values that the game hangs on
+objects. A lot of games mark roles exactly this way, because it is cheaper than
+building a separate tag system.
 
-Если ничего не совпало — игрок считается тиммейтом. Отсюда следствие: если
-`KillerTeamNames` не знает имени команды киллера в конкретной игре, киллер
-будет синим. Это не баг механики, а незаполненный конфиг — лечится одной
-строкой.
+If nothing matches, the player is treated as a teammate. Consequence: if
+`KillerTeamNames` does not know the killer team name in a specific game, the
+killer shows up blue. That is not a broken mechanic, it is an unfilled config —
+one line fixes it.
 
-NPC-киллер (когда киллер не игрок, а модель в мире) ищется отдельно по
-`KillerModelPatterns`, с проверкой, что это не персонаж игрока.
+An NPC killer (when the killer is a world model rather than a player) is found
+separately via `KillerModelPatterns`, with a check that the model is not a
+player character.
 
-## 3. Отрисовка
+## 3. Rendering
 
-**Обводка.** `Highlight` — встроенный в Roblox объект постобработки.
-`DepthMode = AlwaysOnTop` рисует контур поверх геометрии, то есть сквозь
-стены. `FillTransparency = 1` оставил бы только контур, но лёгкая заливка
-(0.75) помогает читать силуэт. `Highlight` создаётся один раз на объект и
-переиспользуется — пересоздавать каждый кадр дорого.
+**Outlines.** `Highlight` is a built-in Roblox post-processing object.
+`DepthMode = AlwaysOnTop` draws the contour over geometry, i.e. through walls.
+`FillTransparency = 1` would leave only the contour, but a light fill (0.75)
+makes the silhouette easier to read. A `Highlight` is created once per object
+and reused — recreating it every frame is expensive.
 
-**Рамка.** Нужно превратить 3D-бокс в 2D-прямоугольник. Берутся 8 углов
-ориентированного бокса (`CFrame * ±Size/2`), каждый проецируется через
-`Camera:WorldToViewportPoint`, из полученных точек берётся минимальный
-описывающий прямоугольник. Если больше двух углов оказались за камерой
-(`Z <= 0`), рамка не рисуется — иначе получился бы мусорный растянутый
-прямоугольник на весь экран.
+**Box.** The task is to turn a 3D box into a 2D rectangle. The script takes the
+8 corners of the oriented box (`CFrame * ±Size/2`), projects each one through
+`Camera:WorldToViewportPoint`, and builds the minimal enclosing rectangle from
+the resulting points. If more than two corners land behind the camera
+(`Z <= 0`), the box is not drawn — otherwise you would get a garbage rectangle
+stretched across the whole screen.
 
-Почему не «размер ÷ дистанция»: такая формула врёт при повороте камеры и
-для объектов неправильной формы. Проекция углов честная и стоит копейки.
+Why not "size ÷ distance": that formula lies when the camera rotates and for
+objects of irregular shape. Corner projection is honest and costs almost
+nothing.
 
-**Пул объектов.** `Drawing`-объекты не создаются и не уничтожаются каждый
-кадр. Есть таблица `visuals`, ключ — игрок или объект мира. В кадре
-сущность помечается как «виденная»; если её не видели кадр — скрывается,
-если не видели 2 секунды — уничтожается. Так не течёт память при респавнах
-и не дёргается FPS.
+**Object pool.** `Drawing` objects are not created and destroyed every frame.
+There is a `visuals` table keyed by player or world object. During a frame an
+entity is marked as "seen"; if it was not seen for a frame it is hidden, and if
+it was not seen for 2 seconds it is destroyed. No memory leak on respawns, no
+FPS stutter.
 
-## Почему обновление игры это не ломает
+## Why a game update does not break this
 
-| Что может измениться | Последствие | Лечение |
+| What may change | Consequence | Fix |
 |---|---|---|
-| Имя генератора | не подсвечивается | `_G.VD.debug("gen")` → дописать паттерн |
-| Текст `ProximityPrompt` | не подсвечивается | `_G.VD.prompts()` → дописать `PromptKeywords` |
-| Название команды киллера | киллер синий | дописать `KillerTeamNames` |
-| Киллер стал NPC / наоборот | одна из веток не сработает | дописать `KillerModelPatterns` |
-| Поменялись `Highlight`/`Drawing` API | сломается отрисовка | это движковый уровень, меняется крайне редко и глобально |
+| Generator name | not outlined | `_G.VD.debug("gen")` → append pattern |
+| `ProximityPrompt` text | not outlined | `_G.VD.prompts()` → append to `PromptKeywords` |
+| Killer team name | killer is blue | append to `KillerTeamNames` |
+| Killer becomes an NPC, or the reverse | one branch does not fire | append to `KillerModelPatterns` |
+| `Highlight`/`Drawing` API changes | rendering breaks | engine-level, changes extremely rarely and globally |
 
-Ни одна из первых четырёх строк не роняет скрипт: неизвестное имя — это
-просто отсутствие совпадения, цикл продолжает работать. Ошибка в одном
-объекте не убивает кадр: все обращения к `Drawing` идут через `pcall`,
-`Highlight` создаётся с проверкой.
+None of the first four rows crashes the script: an unknown name is simply the
+absence of a match, and the loop keeps running. A failure on one object does not
+kill the frame either: every `Drawing` access goes through `pcall`, and
+`Highlight` creation is checked.
 
-## Границы применимости
+## Scope limits
 
-- Скрипт видит только то, что клиент уже знает. Если сервер не сообщает
-  клиенту о киллере до определённого момента, раньше этого момента
-  подсветки не будет — и обойти это визуальным скриптом нельзя.
-- `Highlight` имеет стоимость отрисовки. На 300+ одновременно
-  подсвеченных объектах слабое железо просядет; отсюда `MaxEntities`.
-- `Drawing` есть не во всех экзекуторах. Без него работают только
-  обводки — код это определяет сам и не падает.
+- The script only sees what the client already knows. If the server does not
+  tell the client who the killer is until a certain moment, there will be no
+  outline before that moment — and no visual script can work around that.
+- `Highlight` has a rendering cost. With 300+ simultaneously outlined objects,
+  weak hardware will dip; hence `MaxEntities`.
+- `Drawing` is not available in every executor. Without it only outlines work —
+  the code detects that itself and does not crash.

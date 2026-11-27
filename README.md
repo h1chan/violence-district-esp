@@ -2,7 +2,7 @@
 
 # Violence District ESP
 
-Три цвета, три категории: генераторы, свои, киллер.
+Three colors, three categories: generators, teammates, killer.
 
 ![version](https://img.shields.io/badge/version-1.0.0-00ff96)
 ![license](https://img.shields.io/badge/license-MIT-blue)
@@ -10,80 +10,82 @@
 
 </div>
 
-Скрипт только рисует поверх экрана. Ничего не пишет в игру, не трогает
-`RemoteEvent`, не двигает персонажа и не стреляет за тебя — поэтому он
-переживает обновления игры, пока та не переименует свои объекты.
+The script only draws on top of your screen. It never writes into the game,
+never touches `RemoteEvent`s, never moves your character and never shoots for
+you — which is why it survives game updates as long as the game keeps the same
+object names.
 
-| Категория     | Цвет       | Что делает                                    |
-|---------------|------------|-----------------------------------------------|
-| Генераторы    | зелёный    | обводка сквозь стены + рамка + дистанция       |
-| Тиммейты      | голубой    | то же, с ником                                 |
-| Киллер        | красный    | то же, помечен `[KILLER]`                      |
-
----
-
-## Возможности
-
-- 3D-обводка через `Highlight` — видно сквозь стены, почти не грузит FPS.
-- 2D-бокс, ник, дистанция в студиях, опциональные трассеры.
-- Киллер определяется тремя способами: команда игрока, атрибуты
-  (`Role`, `IsKiller`, `Type`…), NPC-модель в мире.
-- Генераторы находятся по имени **и** по `ProximityPrompt` — второе
-  намного надёжнее, потому что это тот же сигнал, которым пользуется игра.
-- Автопересканирование мира раз в 2 секунды: подобранный/уничтоженный
-  генератор сам исчезает из ESP.
-- Корректная очистка: смерть, респавн, выход из игры, выключение скрипта.
-- Работает без `Drawing` (тогда остаются только обводки) и не падает, если
-  конкретный экзекутор не поддерживает какое-то свойство.
-- Лимиты на дистанцию и число объектов — не превращает клиент в слайд-шоу.
+| Category    | Color | What you get                                      |
+|-------------|-------|---------------------------------------------------|
+| Generators  | green | outline through walls, box and distance           |
+| Teammates   | blue  | same, with display name                           |
+| Killer      | red   | same, tagged `[KILLER]`                           |
 
 ---
 
-## Установка
+## Features
 
-Нужен экзекутор с поддержкой `Drawing`: **Solara, Delta, Wave, Xeno, Codex**
-и большинство современных. Старые/мобильные сборки без `Drawing` тоже
-запустятся — просто без 2D-боксов.
+- 3D outline via `Highlight` — visible through walls, almost free on FPS.
+- 2D box, name, distance in studs, optional tracers.
+- Killer is resolved three ways: player team, attributes
+  (`Role`, `IsKiller`, `Type`…), or a world model (NPC killer).
+- Generators are found by object name **and** by `ProximityPrompt` — the second
+  signal is far more reliable, because it is the exact thing the game itself
+  uses for interaction.
+- World is re-scanned every 2 seconds, so a used or destroyed generator removes
+  itself from the ESP.
+- Clean teardown: death, respawn, player leave, script disable, full unload.
+- Runs without `Drawing` (outlines only) and never dies on an executor that is
+  missing some specific property.
+- Distance and entity caps so a full lobby does not turn into a slideshow.
 
-**Вариант 1 — загрузить напрямую:**
+---
+
+## Installation
+
+You need an executor with `Drawing` support: **Solara, Delta, Wave, Xeno,
+Codex** and most modern ones. Older or mobile builds without `Drawing` still
+run — just without the 2D boxes.
+
+**Option 1 — load it directly:**
 
 ```lua
 loadstring(game:HttpGet("https://raw.githubusercontent.com/h1chan/violence-district-esp/main/dist/violence-district-esp.lua"))()
 ```
 
-**Вариант 2 — скопировать файл:**
+**Option 2 — copy the file:**
 
-Открой [`dist/violence-district-esp.lua`](dist/violence-district-esp.lua),
-скопируй целиком, вставь в редактор экзекутора, `Execute`.
-
----
-
-## Горячие клавиши
-
-| Клавиша     | Действие           |
-|-------------|--------------------|
-| `RightShift`| вкл / выкл ESP     |
-
-Клавиша меняется в конфиге: `CONFIG.ToggleKey = Enum.KeyCode.F1`.
+Open [`dist/violence-district-esp.lua`](dist/violence-district-esp.lua), copy the
+whole thing, paste it into the executor editor, hit `Execute`.
 
 ---
 
-## Конфиг
+## Keybinds
 
-Всё лежит в таблице `CONFIG` в начале файла, либо доступно в рантайме
-через `_G.VD.config`.
+| Key          | Action          |
+|--------------|-----------------|
+| `RightShift` | toggle ESP      |
+
+Rebind in the config: `CONFIG.ToggleKey = Enum.KeyCode.F1`.
+
+---
+
+## Configuration
+
+Everything lives in the `CONFIG` table at the top of the file, and is also
+reachable at runtime through `_G.VD.config`.
 
 ```lua
-MaxDistance = 700        -- дальше этого не рисуем (студы)
-MaxEntities = 400        -- потолок объектов на кадр
-ScanInterval = 2         -- сек между пересканированием мира
+MaxDistance = 700        -- stop drawing past this distance (studs)
+MaxEntities = 400        -- hard cap on drawn entities per frame
+ScanInterval = 2         -- seconds between world re-scans
 
 Show = {
-    Boxes      = true,   -- 2D-рамка
-    Names      = true,   -- ник / подпись
-    Distance   = true,   -- дистанция
-    Tracers    = false,  -- линия от низа экрана
-    Highlights = true,   -- 3D-обводка сквозь стены
+    Boxes      = true,   -- 2D bounding box
+    Names      = true,   -- display name / label
+    Distance   = true,   -- distance in studs
+    Tracers    = false,  -- line from the bottom of the screen
+    Highlights = true,   -- 3D outline through walls
 }
 
 Colors = {
@@ -93,14 +95,14 @@ Colors = {
 }
 
 Highlight = {
-    FillTransparency    = 0.75, -- прозрачность заливки
-    OutlineTransparency = 0,    -- 0 = контур сплошной
+    FillTransparency    = 0.75, -- fill opacity
+    OutlineTransparency = 0,    -- 0 = solid outline
 }
 
-OnlySameTeamPlayers = false -- true: синие только свои, остальные скрыты
+OnlySameTeamPlayers = false -- true: only your own team shows as blue
 ```
 
-Изменения применяются сразу, перезапуск не нужен:
+Changes apply immediately, no restart needed:
 
 ```lua
 _G.VD.config.Colors.Killer = Color3.fromRGB(255, 0, 255)
@@ -108,96 +110,97 @@ _G.VD.config.Colors.Killer = Color3.fromRGB(255, 0, 255)
 
 ---
 
-## Если игра обновилась
+## When the game updates
 
-Механика не ломается, а вот **имена объектов** разработчик может поменять.
-Тогда скрипт не упадёт — просто перестанет подсвечивать генераторов.
-Лечится на месте, за минуту:
+The mechanics do not break. What the developer *can* change is the **object
+names**. When that happens the script does not crash — it just stops outlining
+generators. Fixing it takes about a minute:
 
 ```lua
-_G.VD.prompts()        -- все объекты с подсказкой взаимодействия
-_G.VD.debug("gen")     -- имена объектов, содержащих "gen"
-_G.VD.debug("")        -- вообще всё (первые 80)
+_G.VD.prompts()        -- every object with an interaction prompt
+_G.VD.debug("gen")     -- object names containing "gen"
+_G.VD.debug("")        -- literally everything (first 80)
 ```
 
-Смотришь, как называются генераторы в новой версии, и дописываешь строку:
+Look at what the generators are called in the new build, then append:
 
 ```lua
 table.insert(_G.VD.config.GeneratorPatterns, "newname")
-_G.VD.rescan()         -- применить без перезапуска
+_G.VD.rescan()         -- apply without restarting
 ```
 
-То же самое для киллера — `CONFIG.KillerTeamNames` (команда/атрибут) и
-`CONFIG.KillerModelPatterns` (NPC-модель).
+Same idea for the killer — `CONFIG.KillerTeamNames` (team or attribute) and
+`CONFIG.KillerModelPatterns` (NPC model).
 
 ---
 
 ## API
 
 ```lua
-_G.VD.toggle()      -- переключить
-_G.VD.enable()      -- включить
-_G.VD.disable()     -- выключить
-_G.VD.unload()      -- полностью выгрузить: убрать графику и отключить цикл
-_G.VD.rescan()      -- пересканировать мир сейчас
-_G.VD.debug(word)   -- напечатать объекты Workspace с этим словом в имени
-_G.VD.prompts()     -- напечатать все ProximityPrompt с текстами
-_G.VD.config        -- живая таблица настроек
-_G.VD.version       -- строка версии
+_G.VD.toggle()      -- flip on/off
+_G.VD.enable()      -- turn on
+_G.VD.disable()     -- turn off
+_G.VD.unload()      -- full teardown: remove visuals, stop the loop
+_G.VD.rescan()      -- re-scan the world right now
+_G.VD.debug(word)   -- print Workspace objects whose name contains word
+_G.VD.prompts()     -- print every ProximityPrompt with its text
+_G.VD.config        -- live config table
+_G.VD.version       -- version string
 ```
 
 ---
 
-## Как это работает
+## How it works
 
-Коротко: раз в 2 секунды обход `Workspace` ищет генераторы и NPC-киллера,
-каждый кадр берутся персонажи игроков, всё проецируется на экран через
-`WorldToViewportPoint`, обводка — обычный `Highlight` с `AlwaysOnTop`.
+Short version: every 2 seconds the script walks `Workspace` looking for
+generators and an NPC killer, every frame it reads player characters, projects
+everything to the screen with `WorldToViewportPoint`, and draws outlines with a
+plain `Highlight` set to `AlwaysOnTop`.
 
-Подробнее, включая почему это не разваливается от патчей игры и где
-границы применимости: [`docs/HOW_IT_WORKS.md`](docs/HOW_IT_WORKS.md).
+The longer version, including why game patches do not break it and where its
+limits are: [`docs/HOW_IT_WORKS.md`](docs/HOW_IT_WORKS.md).
 
 ---
 
-## Структура репозитория
+## Repository layout
 
 ```
-src/violence_district_esp.lua   исходник (единственный источник правды)
-dist/violence-district-esp.lua  собранный однофайловый артефакт
-build.sh                        сборка + проверка синтаксиса
-docs/HOW_IT_WORKS.md            архитектура и устойчивость к обновлениям
-CHANGELOG.md                    история версий
+src/violence_district_esp.lua   source of truth
+dist/violence-district-esp.lua  built single-file artifact
+build.sh                        build + syntax check
+docs/HOW_IT_WORKS.md            architecture and update resilience
+CHANGELOG.md                    version history
 ```
 
-## Сборка
+## Building
 
 ```bash
 ./build.sh
 ```
 
-Собирает `dist/` из `src/`, прогоняет `luac -p` для проверки синтаксиса.
-Правишь только `src/`, в `dist/` руками ничего не меняешь.
+Regenerates `dist/` from `src/` and runs `luac -p` for a syntax check. Only ever
+edit `src/`; `dist/` is generated.
 
 ---
 
-## Честные ограничения
+## Honest limitations
 
-- **Дефолтные паттерны имён — предположение.** Я не могу прогнать скрипт
-  внутри конкретной версии игры, поэтому список имён генераторов и киллера
-  собран из типовых названий. Если что-то не подсвечивается — это вопрос
-  одной строки в конфиге, а не поломки. Инструкция выше.
-- **Античит.** ESP через `Highlight`/`Drawing` — самый тихий вариант
-  (никаких запросов к серверу), но это не гарантия. Риск бана лежит на том,
-  кто запускает.
-- **Только визуал.** Скрипт не даёт преимуществ в стрельбе, не обходит
-  проверки сервера и не работает там, где данных о киллере физически нет
-  на клиенте (например, если сервер вообще не сообщает, кто киллер, до
-  определённого момента — тогда до этого момента подсветки не будет).
+- **The default name patterns are an educated guess.** I cannot run the script
+  inside a specific build of the game, so the generator and killer name lists
+  are assembled from common naming conventions. If something is not outlined,
+  that is a one-line config fix, not a malfunction — see above.
+- **Anti-cheat.** ESP through `Highlight`/`Drawing` is the quietest variant
+  (no requests to the server at all), but that is not a guarantee. The ban risk
+  is on whoever runs it.
+- **Visual only.** No aim assist, no server-side bypass, and no effect where
+  the information physically is not on the client yet — for example if the
+  server does not reveal who the killer is until a certain moment, there will
+  be no outline before that moment.
 
 ---
 
-## Лицензия
+## License
 
 [MIT](LICENSE) © 2026 h1chan
 
-Проект не связан с Roblox Corporation и разработчиками Violence District.
+Not affiliated with Roblox Corporation or the Violence District developers.

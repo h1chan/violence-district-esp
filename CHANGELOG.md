@@ -1,28 +1,27 @@
 # Changelog
 
-Формат: [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/),
-версии по [SemVer](https://semver.org/lang/ru/).
+Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+versioning: [SemVer](https://semver.org/).
 
 ## [1.0.0] — 2026-11-27
 
-Первая публичная версия.
+First public release.
 
-### Добавлено
-- ESP для трёх категорий: генераторы (зелёный), тиммейты (голубой),
-  киллер (красный).
-- 3D-обводка через `Highlight` с `AlwaysOnTop` — видно сквозь стены.
-- 2D-бокс, ник, дистанция, опциональные трассеры через `Drawing`.
-- Поиск генераторов по имени объекта и по `ProximityPrompt`.
-- Определение киллера по команде, атрибутам игрока/персонажа и по
-  NPC-модели в мире.
-- Автопересканирование мира раз в 2 секунды с удалением устаревших
-  обводок.
-- Пул `Drawing`-объектов: скрытие вместо пересоздания, очистка через 2
-  секунды невидимости.
-- Безопасные обёртки над `Drawing`/`Highlight`: неподдерживаемое свойство
-  не роняет рендер-цикл.
-- Отсутствие `Drawing` определяется автоматически — остаются обводки.
-- HUD-статус: версия, состояние, число генераторов и NPC-киллеров.
-- API `_G.VD`: `toggle`, `enable`, `disable`, `unload`, `rescan`,
-  `debug`, `prompts`, живой `config`.
-- Однофайловая сборка `dist/` через `build.sh` с проверкой синтаксиса.
+### Added
+- ESP for three categories: generators (green), teammates (blue),
+  killer (red).
+- 3D outline via `Highlight` with `AlwaysOnTop` — visible through walls.
+- 2D box, name, distance and optional tracers via `Drawing`.
+- Generator discovery by object name and by `ProximityPrompt` text.
+- Killer resolution by team, by player/character attributes, and by a
+  world NPC model.
+- World re-scan every 2 seconds with stale outline cleanup.
+- `Drawing` object pool: hide instead of recreate, destroy after 2 seconds
+  of being unseen.
+- Safe wrappers around `Drawing`/`Highlight`: an unsupported property does
+  not take down the render loop.
+- Missing `Drawing` is detected automatically — outlines still work.
+- HUD status: version, state, generator count, NPC killer count.
+- `_G.VD` API: `toggle`, `enable`, `disable`, `unload`, `rescan`,
+  `debug`, `prompts`, live `config`.
+- Single-file `dist/` build via `build.sh` with a syntax check.
